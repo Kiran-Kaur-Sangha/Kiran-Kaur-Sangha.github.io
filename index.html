@@ -863,25 +863,33 @@
 
   <!-- Lenis smooth scroll script -->
   <script src="https://unpkg.com/lenis@1.3.23/dist/lenis.min.js"></script>
-  <script>
-    /* Lenis smooth scroll — initialised before the rest of the page scripts.
-       autoRaf: true       runs Lenis's own animation loop for us.
-       anchors: true        makes the nav links (#about, #projects, etc.) glide
-                             smoothly instead of jumping.
-       stopInertiaOnNavigate: true   kills scroll momentum the instant a link
-                             is clicked, so anchor jumps feel crisp. */
-    var lenis = new Lenis({
-      autoRaf: true,
-      anchors: true,
-      stopInertiaOnNavigate: true
-    });
-  </script>
 
   <!-- GSAP + ScrollTrigger — animates the project cards in as you scroll -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/ScrollTrigger.min.js"></script>
   <script>
     gsap.registerPlugin(ScrollTrigger);
+
+    /* Lenis smooth scroll — initialised WITHOUT autoRaf this time, because
+       ScrollTrigger needs to be the one driving the animation frame loop so
+       the two libraries agree on where the page has actually scrolled to.
+       anchors: true         makes the nav links (#about, #projects, etc.) glide
+                              smoothly instead of jumping.
+       stopInertiaOnNavigate: true   kills scroll momentum the instant a link
+                              is clicked, so anchor jumps feel crisp. */
+    var lenis = new Lenis({
+      anchors: true,
+      stopInertiaOnNavigate: true
+    });
+
+    /* This is the missing link: tell ScrollTrigger to recalculate every
+       time Lenis reports a scroll position, and let GSAP's own ticker
+       (instead of a separate requestAnimationFrame loop) drive Lenis.
+       Without this, Lenis and ScrollTrigger disagree about scroll
+       position and animations can silently fail to fire. */
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+    gsap.ticker.lagSmoothing(0);
 
     /* Each project card starts slightly below, scaled down and invisible,
        then eases up into place with a gentle overshoot ("back.out").
@@ -898,7 +906,7 @@
       stagger: 0.12,
       scrollTrigger: {
         trigger: '#projects .grid-3',
-        start: 'top 82%',
+        start: 'top 85%',
         toggleActions: 'play none none none'
       }
     });
